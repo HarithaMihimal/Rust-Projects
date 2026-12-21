@@ -5,7 +5,7 @@ use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
 pub async fn initialize_database() -> Result<SqlitePool> {
     let pool = SqlitePoolOptions::new()
         .max_connections(10)
-        .connect("")
+        .connect("sqlite://taskflow.db?mode=rwc")
         .await?;
 
     sqlx::query(
