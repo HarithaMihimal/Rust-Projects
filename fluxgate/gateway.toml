@@ -1,0 +1,16 @@
+listen = "127.0.0.1:8080"
+health_interval_secs = 5
+requests_per_minute = 60
+request_timeout_secs = 10
+
+[[routes]]
+prefix = "/api"
+
+[[routes.backends]]
+url = "http://127.0.0.1:9001"
+
+[[routes.backends]]
+url = "http://127.0.0.1:9002"
+
+[[routes.backends]]
+url = "http://127.0.0.1:9003"
