@@ -37,9 +37,7 @@ impl Config {
         }
 
         for route in &config.routes {
-            if !route.prefix.starts_with('/')
-                || route.backends.is_empty()
-            {
+            if !route.prefix.starts_with('/') || route.backends.is_empty() {
                 return Err("Invalid route configuration".into());
             }
 

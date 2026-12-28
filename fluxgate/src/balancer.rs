@@ -1,7 +1,5 @@
 use crate::config::RouteConfig;
-use std::sync::atomic::{
-    AtomicBool, AtomicUsize, Ordering,
-};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 pub struct Backend {
     pub url: String,
@@ -15,7 +13,8 @@ pub struct LoadBalancer {
 
 impl LoadBalancer {
     pub fn new(route: &RouteConfig) -> Self {
-        let backends = route.backends
+        let backends = route
+            .backends
             .iter()
             .map(|backend| Backend {
                 url: backend.url.trim_end_matches('/').to_string(),
