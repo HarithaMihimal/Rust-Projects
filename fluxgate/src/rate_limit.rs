@@ -27,9 +27,7 @@ impl RateLimiter {
 
         let mut clients = self.clients.lock().unwrap();
 
-        clients.retain(|_, window| {
-            now.duration_since(window.start) < duration
-        });
+        clients.retain(|_, window| now.duration_since(window.start) < duration);
 
         let window = clients.entry(ip).or_insert(Window {
             start: now,
