@@ -2,7 +2,7 @@ use crate::balancer::LoadBalancer;
 use crate::rate_limit::RateLimiter;
 
 use axum::{
-    body::{Body, to_bytes},
+    body::{to_bytes, Body},
     extract::{ConnectInfo, Request, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
@@ -29,7 +29,8 @@ fn matches_prefix(path: &str, prefix: &str) -> bool {
 
     prefix.is_empty()
         || path == prefix
-        || path.strip_prefix(prefix)
+        || path
+            .strip_prefix(prefix)
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
@@ -68,34 +69,27 @@ pub async fn forward(
     let start = Instant::now();
 
     if !state.limiter.allow(addr.ip()) {
-        return (
-            StatusCode::TOO_MANY_REQUESTS,
-            "Rate limit exceeded",
-        ).into_response();
+        return (StatusCode::TOO_MANY_REQUESTS, "Rate limit exceeded").into_response();
     }
 
     let path = req.uri().path();
 
-    let route = state.routes
+    let route = state
+        .routes
         .iter()
         .filter(|r| matches_prefix(path, &r.prefix))
         .max_by_key(|r| r.prefix.len());
 
     let Some(route) = route else {
-        return (
-            StatusCode::NOT_FOUND,
-            "Route not found",
-        ).into_response();
+        return (StatusCode::NOT_FOUND, "Route not found").into_response();
     };
 
     let Some(backend) = route.balancer.select() else {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            "No healthy backend",
-        ).into_response();
+        return (StatusCode::SERVICE_UNAVAILABLE, "No healthy backend").into_response();
     };
 
-    let path_and_query = req.uri()
+    let path_and_query = req
+        .uri()
         .path_and_query()
         .map(|p| p.as_str())
         .unwrap_or("/");
@@ -114,11 +108,13 @@ pub async fn forward(
             return (
                 StatusCode::PAYLOAD_TOO_LARGE,
                 "Request body too large or invalid",
-            ).into_response();
+            )
+                .into_response();
         }
     };
 
-    let result = state.client
+    let result = state
+        .client
         .request(parts.method, &target)
         .headers(headers)
         .body(body)

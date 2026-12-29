@@ -4,10 +4,7 @@ mod health;
 mod proxy;
 mod rate_limit;
 
-use axum::{
-    routing::get,
-    Router,
-};
+use axum::{routing::get, Router};
 
 use balancer::LoadBalancer;
 use config::Config;
@@ -26,17 +23,14 @@ use tracing_subscriber::EnvFilter;
 async fn main() -> Result<(), Box<dyn Error>> {
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info")),
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
 
     let config = Config::load("gateway.toml")?;
 
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(
-            config.request_timeout_secs,
-        ))
+        .timeout(Duration::from_secs(config.request_timeout_secs))
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
 
