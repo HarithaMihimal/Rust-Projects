@@ -1,51 +1,54 @@
-use crate::config::RouteConfig;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{BackendConfig, RouteConfig};
 
-pub struct Backend {
-    pub url: String,
-    pub healthy: AtomicBool,
-}
+    fn make_balancer() -> LoadBalancer {
+        let route = RouteConfig {
+            prefix: "/api".into(),
+            backends: vec![
+                BackendConfig {
+                    url: "http://localhost:9001".into(),
+                },
+                BackendConfig {
+                    url: "http://localhost:9002".into(),
+                },
+            ],
+        };
 
-pub struct LoadBalancer {
-    pub backends: Vec<Backend>,
-    next: AtomicUsize,
-}
-
-impl LoadBalancer {
-    pub fn new(route: &RouteConfig) -> Self {
-        let backends = route
-            .backends
-            .iter()
-            .map(|backend| Backend {
-                url: backend.url.trim_end_matches('/').to_string(),
-                healthy: AtomicBool::new(true),
-            })
-            .collect();
-
-        Self {
-            backends,
-            next: AtomicUsize::new(0),
-        }
+        LoadBalancer::new(&route)
     }
 
-    pub fn select(&self) -> Option<String> {
-        let total = self.backends.len();
+    #[test]
+    fn rotates_backends() {
+        let balancer = make_balancer();
 
-        if total == 0 {
-            return None;
-        }
+        assert_eq!(
+            balancer.select().unwrap(),
+            "http://localhost:9001"
+        );
 
-        let start = self.next.fetch_add(1, Ordering::Relaxed);
+        assert_eq!(
+            balancer.select().unwrap(),
+            "http://localhost:9002"
+        );
 
-        for offset in 0..total {
-            let index = start.wrapping_add(offset) % total;
-            let backend = &self.backends[index];
+        assert_eq!(
+            balancer.select().unwrap(),
+            "http://localhost:9001"
+        );
+    }
 
-            if backend.healthy.load(Ordering::Relaxed) {
-                return Some(backend.url.clone());
-            }
-        }
+    #[test]
+    fn skips_unhealthy_backend() {
+        let balancer = make_balancer();
 
-        None
+        balancer.backends[0].healthy
+            .store(false, Ordering::Relaxed);
+
+        assert_eq!(
+            balancer.select().unwrap(),
+            "http://localhost:9002"
+        );
     }
 }
